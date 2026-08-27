@@ -22,6 +22,7 @@ const navItems = [
   { href: "/workouts/live", icon: Activity, label: "Live Form" },
   { href: "/habits", icon: CheckSquare, label: "Habits" },
   { href: "/insights", icon: BarChart2, label: "Insights" },
+  { href: "/meals/plan", icon: BarChart2, label: "Meal Plan" },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
