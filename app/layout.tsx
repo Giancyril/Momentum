@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "AI Fitness Coach — Personalized Training & Nutrition",
+  title: "MomentumAI — Personalized Training & Nutrition",
   description:
     "Your AI-powered personal trainer. Photograph meals for instant macro breakdowns, get personalized multi-week workout plans, and receive real-time exercise form feedback.",
   keywords: ["AI fitness", "workout planner", "calorie tracker", "exercise form", "nutrition AI"],

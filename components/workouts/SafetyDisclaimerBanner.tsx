@@ -14,7 +14,7 @@ export function SafetyDisclaimerBanner({ customNote }: SafetyDisclaimerBannerPro
       <div className="space-y-1">
         <p className="font-bold text-white">Health & Medical Safety Disclaimer</p>
         <p>
-          PulseAI generates recommendations based on general sports science and exercise programming principles. It is NOT a medical diagnosis, physical therapy prescription, or personalized physician advice.
+          MomentumAI generates recommendations based on general sports science and exercise programming principles. It is NOT a medical diagnosis, physical therapy prescription, or personalized physician advice.
         </p>
         {customNote && (
           <p className="text-volt font-medium pt-1">

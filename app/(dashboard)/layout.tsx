@@ -45,7 +45,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Zap className="h-4 w-4 text-obsidian" />
             </div>
             <span className="font-black text-base tracking-tight">
-              Pulse<span className="text-volt">AI</span>
+              Momentum<span className="text-volt">AI</span>
             </span>
           </div>
         </div>

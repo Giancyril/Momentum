@@ -1,4 +1,4 @@
-# PulseAI — Production-Grade AI Fitness Coach & Telemetry Platform
+# MomentumAI — Production-Grade AI Fitness Coach & Telemetry Platform
 
 A production-grade, AI-augmented fitness intelligence platform built with **Next.js 16 (App Router)**, **OpenAI GPT-4o Vision**, **USDA FoodData Central API**, **client-side MediaPipe Pose joint tracking**, and **Supabase (Postgres & Auth)**. Features real-world meal photo ingredient detection, scientific two-step nutrition grounding (scaled to portion weights with explicit fallback indicators), multi-week periodized workout plan generation with strict safety guardrails and volume caps, zero-cloud-cost real-time camera exercise form analysis with joint angle trigonometry and rep counter state machines, daily habit logging with consistency flame streaks, interactive SVG trend visualizations, and weekly performance intelligence grounded strictly in logged telemetry data.
 
@@ -18,7 +18,7 @@ A production-grade, AI-augmented fitness intelligence platform built with **Next
 - **Grounded Weekly Performance Insights**: Automated 7-day performance recap synthesizing logged workouts, macros, hydration, and sleep — strictly constrained against hallucinating non-existent figures.
 
 ### Advanced Features
-- **Zero-Cloud-Cost Pose Engine**: Unlike cloud vision APIs that stream 30 FPS video ($18/hour per user), PulseAI computes joint angles entirely in the browser using client-side vector geometry at 15–30ms latency with $0.00 marginal cloud cost and 100% video stream privacy.
+- **Zero-Cloud-Cost Pose Engine**: Unlike cloud vision APIs that stream 30 FPS video ($18/hour per user), MomentumAI computes joint angles entirely in the browser using client-side vector geometry at 15–30ms latency with $0.00 marginal cloud cost and 100% video stream privacy.
 - **Squat Depth & Knee Valgus State Machine**: Multi-phase state machine (`START` → `ECCENTRIC` → `BOTTOM` → `CONCENTRIC` → `COMPLETE`) that asserts parallel depth ($<95^\circ$), flags shallow depth reps, and monitors knee tracking.
 - **Bicep Curl & Pushup Detectors**: Range-of-motion state machines verifying peak elbow contraction ($<55^\circ$), full extension lockout ($>145^\circ$), and rigid spinal alignment.
 - **Interactive Camera Placement Assistant**: Guided onboarding overlay instructing athletes on optimal distance (6–8 ft), profile angles (45° side), and lighting checks before starting a set.

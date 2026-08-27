@@ -2,7 +2,7 @@ import OpenAI from "openai";
 
 if (!process.env.OPENAI_API_KEY) {
   console.warn(
-    "[PulseAI] OPENAI_API_KEY is not set. Meal analysis will fail gracefully until a real key is provided."
+    "[MomentumAI] OPENAI_API_KEY is not set. Meal analysis will fail gracefully until a real key is provided."
   );
 }
 
