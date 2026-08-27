@@ -245,7 +245,7 @@ To eliminate AI hallucination of macronutrient numbers, MomentumAI enforces a st
 
 ### 2. Real-Time Joint Angle Biomechanics
 The client-side pose engine computes 3D joint angles using vector trigonometry:
-$$\theta = \left| \operatorname{atan2}(C_y - B_y, C_x - B_x) - \operatorname{atan2}(A_y - B_y, A_x - B_x) \right| \times \frac{180^\circ}{\pi}$$
+$$\theta = \left| \text{atan2}(C_y - B_y, C_x - B_x) - \text{atan2}(A_y - B_y, A_x - B_x) \right| \times \frac{180^\circ}{\pi}$$
 - **Squat Depth Check**: Validates that the hip-knee-ankle angle crosses below $95^\circ$.
 - **Bicep Curl Squeeze**: Validates elbow flexion below $50^\circ$ at peak contraction and full extension above $150^\circ$.
 - **Push-Up Depth**: Validates elbow angle below $90^\circ$ with spine alignment tracking.
