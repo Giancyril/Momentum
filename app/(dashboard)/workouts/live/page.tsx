@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Activity, Info, Sparkles, CheckCircle2 } from "lucide-react";
@@ -22,7 +22,7 @@ const SUPPORTED_EXERCISES = [
   { id: "Walking Lunge", label: "Walking Lunge", focus: "Knee angle & stride control" },
 ];
 
-export default function LiveFormPage() {
+function LiveFormContent() {
   const searchParams = useSearchParams();
   const initialExercise = searchParams.get("exercise") || "Bodyweight Squat";
 
@@ -183,5 +183,13 @@ export default function LiveFormPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LiveFormPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-slate-muted">Loading live pose workspace...</div>}>
+      <LiveFormContent />
+    </Suspense>
   );
 }
