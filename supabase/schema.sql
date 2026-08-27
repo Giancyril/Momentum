@@ -158,3 +158,122 @@ create policy "Users can manage own habits" on public.habit_logs
 -- Insights
 create policy "Users can manage own insights" on public.weekly_summaries
   for all using (auth.uid() = user_id);
+-- =============================================================
+-- FEATURE ADDITIONS (Advanced Features v2)
+-- =============================================================
+
+-- Meal Plans
+create table if not exists public.meal_plans (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  plan_date date not null,
+  plan_type text check (plan_type in ('day', 'week')) default 'day',
+  calorie_target int not null,
+  protein_target_g int not null,
+  carbs_target_g int not null,
+  fat_target_g int not null,
+  dietary_preferences text[] default '{}',
+  created_at timestamp with time zone default now()
+);
+
+create table if not exists public.meal_plan_items (
+  id uuid default uuid_generate_v4() primary key,
+  meal_plan_id uuid references public.meal_plans(id) on delete cascade not null,
+  day_number int not null default 1,
+  meal_type text check (meal_type in ('breakfast', 'lunch', 'dinner', 'snack')) not null,
+  name text not null,
+  description text,
+  calories int not null,
+  protein_g numeric(6,1) not null,
+  carbs_g numeric(6,1) not null,
+  fat_g numeric(6,1) not null,
+  ingredients text[] default '{}',
+  fdc_verified boolean default false
+);
+
+-- Body Measurements
+create table if not exists public.body_measurements (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  measured_at date not null default current_date,
+  weight_kg numeric(5,2),
+  body_fat_pct numeric(4,1),
+  chest_cm numeric(5,1),
+  waist_cm numeric(5,1),
+  hips_cm numeric(5,1),
+  left_arm_cm numeric(5,1),
+  right_arm_cm numeric(5,1),
+  left_thigh_cm numeric(5,1),
+  right_thigh_cm numeric(5,1),
+  notes text,
+  created_at timestamp with time zone default now()
+);
+
+create table if not exists public.progress_photos (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  photo_url text not null,
+  angle text check (angle in ('front', 'side', 'back')) default 'front',
+  taken_at date not null default current_date,
+  notes text,
+  created_at timestamp with time zone default now()
+);
+
+-- Gamification
+create table if not exists public.user_xp (
+  user_id uuid references public.profiles(id) on delete cascade primary key,
+  total_xp int default 0,
+  level int default 1,
+  updated_at timestamp with time zone default now()
+);
+
+create table if not exists public.achievements (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  badge_id text not null,
+  badge_name text not null,
+  badge_description text not null,
+  xp_awarded int default 0,
+  unlocked_at timestamp with time zone default now(),
+  unique(user_id, badge_id)
+);
+
+-- AI Chat Coach
+create table if not exists public.chat_sessions (
+  id uuid default uuid_generate_v4() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  title text default 'New Conversation',
+  created_at timestamp with time zone default now(),
+  updated_at timestamp with time zone default now()
+);
+
+create table if not exists public.chat_messages (
+  id uuid default uuid_generate_v4() primary key,
+  session_id uuid references public.chat_sessions(id) on delete cascade not null,
+  role text check (role in ('user', 'assistant')) not null,
+  content text not null,
+  created_at timestamp with time zone default now()
+);
+
+-- RLS for new tables
+alter table public.meal_plans enable row level security;
+alter table public.meal_plan_items enable row level security;
+alter table public.body_measurements enable row level security;
+alter table public.progress_photos enable row level security;
+alter table public.user_xp enable row level security;
+alter table public.achievements enable row level security;
+alter table public.chat_sessions enable row level security;
+alter table public.chat_messages enable row level security;
+
+create policy "Users manage own meal plans" on public.meal_plans for all using (auth.uid() = user_id);
+create policy "Users manage own meal plan items" on public.meal_plan_items for all using (
+  auth.uid() = (select user_id from public.meal_plans where id = meal_plan_id)
+);
+create policy "Users manage own measurements" on public.body_measurements for all using (auth.uid() = user_id);
+create policy "Users manage own photos" on public.progress_photos for all using (auth.uid() = user_id);
+create policy "Users manage own xp" on public.user_xp for all using (auth.uid() = user_id);
+create policy "Users manage own achievements" on public.achievements for all using (auth.uid() = user_id);
+create policy "Users manage own chat sessions" on public.chat_sessions for all using (auth.uid() = user_id);
+create policy "Users manage own chat messages" on public.chat_messages for all using (
+  auth.uid() = (select user_id from public.chat_sessions where id = session_id)
+);
