@@ -1,11 +1,17 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { Camera, Upload, Sparkles, RefreshCw, AlertCircle, CheckCircle2, Image as ImageIcon } from "lucide-react";
+import { Camera, Upload, Sparkles, AlertCircle } from "lucide-react";
 import { VisionIdentificationResult } from "@/lib/ai/vision";
+import { MealNutrition } from "@/types/nutrition";
+import { groundFoodItems } from "@/lib/nutrition/matcher";
 
 interface MealPhotoUploaderProps {
-  onAnalysisComplete: (result: VisionIdentificationResult, previewUrl: string) => void;
+  onAnalysisComplete: (
+    identification: VisionIdentificationResult,
+    nutrition: MealNutrition,
+    previewUrl: string
+  ) => void;
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
 }
@@ -49,7 +55,11 @@ export function MealPhotoUploader({
         throw new Error(data.error || "Failed to analyze meal photo");
       }
 
-      onAnalysisComplete(data.identification, objectUrl);
+      if (data.identification.cannotAnalyze) {
+        throw new Error(data.identification.cannotAnalyzeReason || "Could not analyze photo");
+      }
+
+      onAnalysisComplete(data.identification, data.nutrition, objectUrl);
     } catch (err: any) {
       setError(err.message || "Failed to analyze meal image");
     } finally {
@@ -82,18 +92,23 @@ export function MealPhotoUploader({
     const mockPreview = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80";
     setPreview(mockPreview);
 
-    setTimeout(() => {
-      onAnalysisComplete(
-        {
-          items,
-          mealDescription: `Sample: ${sampleName}`,
-          analysisConfidence: "high",
-          cannotAnalyze: false,
-        },
-        mockPreview
-      );
+    try {
+      const identification: VisionIdentificationResult = {
+        items,
+        mealDescription: `Sample: ${sampleName}`,
+        analysisConfidence: "high",
+        cannotAnalyze: false,
+      };
+      const nutrition = await groundFoodItems(items);
+
+      setTimeout(() => {
+        onAnalysisComplete(identification, nutrition, mockPreview);
+        setIsLoading(false);
+      }, 700);
+    } catch (err: any) {
+      setError("Failed to ground sample meal: " + err.message);
       setIsLoading(false);
-    }, 800);
+    }
   };
 
   return (
@@ -127,9 +142,9 @@ export function MealPhotoUploader({
               <div className="absolute -inset-1 rounded-2xl border border-volt/30 animate-ping" />
             </div>
             <div>
-              <p className="font-bold text-base text-white">Analyzing meal composition...</p>
+              <p className="font-bold text-base text-white">Analyzing & Grounding Nutrition...</p>
               <p className="text-xs text-slate-muted mt-1">
-                Identifying ingredients and estimating portion weights with Vision AI
+                Matching detected ingredients against USDA FoodData Central reference values
               </p>
             </div>
           </div>

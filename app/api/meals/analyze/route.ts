@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { identifyFoodsFromImage } from "@/lib/ai/vision";
+import { groundFoodItems } from "@/lib/nutrition/matcher";
 
-export const maxDuration = 60; // Allow up to 60s for vision API call
+export const maxDuration = 60; // Allow up to 60s for vision & grounding API calls
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,19 +36,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Convert to base64 for vision API
+    // Step 1: Convert to base64 and call Vision model to identify food items
     const arrayBuffer = await file.arrayBuffer();
     const base64 = Buffer.from(arrayBuffer).toString("base64");
-
-    // Call vision model to identify food items
     const identificationResult = await identifyFoodsFromImage(base64, file.type);
+
+    if (identificationResult.cannotAnalyze) {
+      return NextResponse.json({
+        identification: identificationResult,
+        nutrition: null,
+        error: identificationResult.cannotAnalyzeReason || "Could not identify foods in photo.",
+      });
+    }
+
+    // Step 2: Ground identified items against USDA FoodData Central database
+    const groundedNutrition = await groundFoodItems(identificationResult.items);
 
     return NextResponse.json({
       identification: identificationResult,
-      // Nutrition grounding (USDA lookup) is added in Stage 3
-      nutritionGrounded: false,
-      disclaimer:
-        "Food items identified by AI vision analysis. Nutritional values will be grounded against the USDA FoodData Central database in the next step.",
+      nutrition: groundedNutrition,
+      nutritionGrounded: true,
+      disclaimer: groundedNutrition.disclaimer,
     });
   } catch (error: unknown) {
     console.error("[/api/meals/analyze] Error:", error);
