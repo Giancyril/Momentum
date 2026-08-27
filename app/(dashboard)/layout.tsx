@@ -24,6 +24,7 @@ const navItems = [
   { href: "/body", icon: Activity, label: "Body Stats" },
   { href: "/achievements", icon: Trophy, label: "Achievements" },
   { href: "/coach", icon: MessageSquare, label: "AI Coach" },
+  { href: "/analytics", icon: BarChart2, label: "Analytics" },
   { href: "/insights", icon: BarChart2, label: "Insights" },
   { href: "/meals/plan", icon: BarChart2, label: "Meal Plan" },
 ];
