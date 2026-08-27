@@ -77,7 +77,7 @@ export default function HomePage() {
 
 
           {/* Headline — Nike-weight, max-tight tracking */}
-          <h1 className="text-6xl font-black leading-none tracking-tighter lg:text-7xl xl:text-8xl" style={{ letterSpacing: "-0.04em" }}>
+          <h1 className="text-5xl font-black leading-none tracking-tighter lg:text-6xl xl:text-7xl" style={{ letterSpacing: "-0.04em" }}>
             Your fitness coach,{" "}
             <br className="hidden sm:block" />
             <span className="text-volt">powered by AI.</span>
