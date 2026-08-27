@@ -1,11 +1,18 @@
 "use client";
 
-import React, { useState, useEffect, use } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Activity, Info, Shield, Sparkles } from "lucide-react";
+import { ArrowLeft, Activity, Info, Sparkles, CheckCircle2 } from "lucide-react";
 import { LivePoseTracker } from "@/components/camera/LivePoseTracker";
 import { CameraPositionGuide } from "@/components/camera/CameraPositionGuide";
+import { RepCounterOverlay } from "@/components/camera/RepCounterOverlay";
+import { JointAngles, FormFeedback } from "@/types/pose";
+import {
+  createInitialDetectorState,
+  ExerciseDetectorState,
+  processExerciseFrame,
+} from "@/lib/pose/exerciseDetectors";
 
 const SUPPORTED_EXERCISES = [
   { id: "Bodyweight Squat", label: "Bodyweight Squat", focus: "Knee flexion & depth tracking" },
@@ -20,12 +27,68 @@ export default function LiveFormPage() {
   const initialExercise = searchParams.get("exercise") || "Bodyweight Squat";
 
   const [selectedExercise, setSelectedExercise] = useState<string>(initialExercise);
-  const [showGuide, setShowGuide] = useState<boolean>(true);
+  const [showGuide, setShowGuide] = useState<boolean>(false);
+  const [detectorState, setDetectorState] = useState<ExerciseDetectorState>(createInitialDetectorState);
+  const [feedback, setFeedback] = useState<FormFeedback>({
+    flags: [],
+    score: 100,
+    message: "Stand in frame to begin tracking.",
+  });
+  const [sessionSaveSuccess, setSessionSaveSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     const ex = searchParams.get("exercise");
-    if (ex) setSelectedExercise(ex);
+    if (ex) {
+      setSelectedExercise(ex);
+      setDetectorState(createInitialDetectorState());
+    }
   }, [searchParams]);
+
+  // Handle incoming live angle updates from camera
+  const handleAnglesUpdate = useCallback(
+    (angles: JointAngles) => {
+      setDetectorState((prevState) => {
+        const { state: nextState, feedback: nextFeedback } = processExerciseFrame(
+          selectedExercise,
+          angles,
+          prevState
+        );
+        setFeedback(nextFeedback);
+        return nextState;
+      });
+    },
+    [selectedExercise]
+  );
+
+  const handleResetSet = () => {
+    setDetectorState(createInitialDetectorState());
+    setFeedback({
+      flags: [],
+      score: 100,
+      message: "Ready. Begin your first rep.",
+    });
+  };
+
+  const handleSaveSession = async (reps: number, score: number) => {
+    try {
+      const res = await fetch("/api/workouts/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exerciseName: selectedExercise,
+          repsCompleted: reps,
+          formAccuracyScore: score,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSessionSaveSuccess(`Saved ${reps} reps of ${selectedExercise} (${score}% form accuracy) to your workout journal!`);
+        setTimeout(() => setSessionSaveSuccess(null), 5000);
+      }
+    } catch (err: any) {
+      console.error("Failed to save session:", err);
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto animate-fade-in">
@@ -40,9 +103,9 @@ export default function LiveFormPage() {
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Workouts
             </Link>
             <span className="text-xs text-slate-muted">•</span>
-            <span className="metric-chip">Client-Side Pose Engine</span>
+            <span className="metric-chip">Real-Time Joint Angle Math</span>
           </div>
-          <h1 className="text-3xl font-black tracking-tight">Live Exercise Form Tracking</h1>
+          <h1 className="text-3xl font-black tracking-tight">Live Exercise Form Coach</h1>
         </div>
 
         {/* Exercise Quick Selector */}
@@ -52,7 +115,10 @@ export default function LiveFormPage() {
           </label>
           <select
             value={selectedExercise}
-            onChange={(e) => setSelectedExercise(e.target.value)}
+            onChange={(e) => {
+              setSelectedExercise(e.target.value);
+              setDetectorState(createInitialDetectorState());
+            }}
             className="rounded-2xl border border-obsidian-border bg-obsidian-card px-4 py-2.5 text-xs font-bold text-white outline-none focus:border-volt transition cursor-pointer"
           >
             {SUPPORTED_EXERCISES.map((ex) => (
@@ -64,6 +130,13 @@ export default function LiveFormPage() {
         </div>
       </div>
 
+      {sessionSaveSuccess && (
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 flex items-center gap-2.5 text-xs font-bold text-emerald-400 animate-fade-in">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{sessionSaveSuccess}</span>
+        </div>
+      )}
+
       {/* Camera Position Guide Overlay */}
       {showGuide ? (
         <CameraPositionGuide
@@ -72,7 +145,20 @@ export default function LiveFormPage() {
         />
       ) : (
         <div className="space-y-6">
-          <LivePoseTracker exerciseName={selectedExercise} />
+          {/* Live Camera / Simulation Canvas */}
+          <LivePoseTracker
+            exerciseName={selectedExercise}
+            onAnglesUpdate={handleAnglesUpdate}
+          />
+
+          {/* Rep Counter & Form Feedback Overlay */}
+          <RepCounterOverlay
+            state={detectorState}
+            feedback={feedback}
+            exerciseName={selectedExercise}
+            onResetSet={handleResetSet}
+            onSaveSession={handleSaveSession}
+          />
 
           {/* Quick Guide Trigger */}
           <div className="flex justify-end">
@@ -90,10 +176,10 @@ export default function LiveFormPage() {
       <div className="rounded-2xl border border-obsidian-border bg-obsidian-card p-5 space-y-2">
         <div className="flex items-center gap-2 text-xs font-bold text-volt">
           <Sparkles className="h-4 w-4" />
-          <span>Zero-Cloud Marginal Cost Architecture</span>
+          <span>Pattern-Based Joint Landmark Analysis</span>
         </div>
         <p className="text-xs text-slate-muted leading-relaxed">
-          Unlike cloud vision models that cost ~$18/minute to stream 30 FPS video, PulseAI executes 33-point pose landmark estimation entirely inside your browser using client-side vector geometry. Your video stream remains 100% private on your machine with near-zero latency.
+          Rep counting and form feedback are computed locally from 33 body landmarks and joint angle trigonometry. For example, during squats, depth is validated when the hip-to-knee-to-ankle angle dips below 95°.
         </p>
       </div>
     </div>
