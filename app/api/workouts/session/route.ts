@@ -1,36 +1,90 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { calculateXpForWorkout } from "@/lib/gamification/xpEngine";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { exerciseName, repsCompleted, formAccuracyScore } = body;
+    const {
+      exerciseName,
+      repsCompleted,
+      setsCompleted = 1,
+      formAccuracyScore,
+      commonFormFlags = [],
+      workoutPlanId = null,
+    } = body;
 
-    if (!exerciseName || typeof repsCompleted !== "number") {
+    if (!exerciseName || repsCompleted === undefined) {
       return NextResponse.json(
-        { error: "Missing required fields: exerciseName, repsCompleted." },
+        { error: "exerciseName and repsCompleted are required" },
         { status: 400 }
       );
     }
 
-    // In production with authenticated Supabase session, this inserts into public.workout_sessions
-    const sessionRecord = {
-      id: "sess_" + Math.random().toString(36).substring(2, 9),
-      exerciseName,
-      repsCompleted,
-      formAccuracyScore: formAccuracyScore || 90,
-      completedAt: new Date().toISOString(),
-    };
+    const xpEarned = calculateXpForWorkout(repsCompleted, formAccuracyScore);
+
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      // Return success echo for demo athlete session
+      return NextResponse.json({
+        success: true,
+        xpAwarded: xpEarned,
+        session: {
+          id: "demo-" + Date.now(),
+          exerciseName,
+          repsCompleted,
+          setsCompleted,
+          formAccuracyScore,
+          commonFormFlags,
+          completedAt: new Date().toISOString(),
+        },
+        message: `Session saved! +${xpEarned} XP awarded.`,
+      });
+    }
+
+    // Insert workout session
+    const { data: sessionData, error: sessionError } = await supabase
+      .from("workout_sessions")
+      .insert({
+        user_id: user.id,
+        workout_plan_id: workoutPlanId,
+        exercise_name: exerciseName,
+        reps_completed: repsCompleted,
+        sets_completed: setsCompleted,
+        form_accuracy_score: formAccuracyScore,
+        common_form_flags: commonFormFlags,
+      })
+      .select()
+      .single();
+
+    if (sessionError) {
+      return NextResponse.json({ error: sessionError.message }, { status: 400 });
+    }
+
+    // Update user XP
+    const { data: currentXp } = await supabase
+      .from("user_xp")
+      .select("total_xp")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const nextTotalXp = (currentXp?.total_xp || 0) + xpEarned;
+    await supabase.from("user_xp").upsert({
+      user_id: user.id,
+      total_xp: nextTotalXp,
+      updated_at: new Date().toISOString(),
+    });
 
     return NextResponse.json({
       success: true,
-      session: sessionRecord,
-      message: `Successfully logged ${repsCompleted} reps of ${exerciseName} with ${formAccuracyScore}% form accuracy.`,
+      xpAwarded: xpEarned,
+      session: sessionData,
+      message: `Session saved! +${xpEarned} XP awarded.`,
     });
-  } catch (error: any) {
-    console.error("[/api/workouts/session] Error:", error);
-    return NextResponse.json(
-      { error: "Failed to save workout session: " + error.message },
-      { status: 500 }
-    );
+  } catch (err: any) {
+    console.error("Failed to save workout session:", err);
+    return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
