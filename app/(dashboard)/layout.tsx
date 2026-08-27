@@ -10,7 +10,7 @@ import {
   Activity,
   CheckSquare,
   BarChart2,
-  LogOut,
+  LogOut, Trophy,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,7 @@ const navItems = [
   { href: "/workouts/live", icon: Activity, label: "Live Form" },
   { href: "/habits", icon: CheckSquare, label: "Habits" },
   { href: "/body", icon: Activity, label: "Body Stats" },
+  { href: "/achievements", icon: Trophy, label: "Achievements" },
   { href: "/insights", icon: BarChart2, label: "Insights" },
   { href: "/meals/plan", icon: BarChart2, label: "Meal Plan" },
 ];
